@@ -1,0 +1,302 @@
+﻿<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Synergy Analysis Dashboard</title>
+  <style>
+    :root { --bg:#fffafb; --card:#ffffff; --line:#f0c4d8; --text:#2f2940; --muted:#6f4f62; --primary:#9f1f62; --ok:#1f8a3b; --warn:#d78600; --bad:#b1223b; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:"Segoe UI",Tahoma,sans-serif; background:linear-gradient(135deg,#fff8fc 0%,#fff9e9 50%,#fff4fa 100%); color:var(--text); font-size:12px; }
+    .app { display:grid; grid-template-columns:260px 1fr; min-height:100vh; transition:grid-template-columns .2s ease; }
+    .app.sidebar-collapsed { grid-template-columns:76px 1fr; }
+    .sidebar { background: linear-gradient(180deg, #ffe9f4 0%, #fff7d9 100%); color: #7a3358; padding:16px 12px; border-right:1px solid #f0c4d8; position:sticky; top:0; height:100vh; box-shadow: inset -1px 0 0 #f9dbe8; }
+    .side-top { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+    .brand { font-size:14px; font-weight:800; color:#9f1f62; }
+    .side-toggle { border:1px solid #f4c8dc; background:#fff; border-radius:8px; color:#9f1f62; padding:4px 8px; cursor:pointer; font-size:12px; }
+    .side-search { margin-bottom:10px; }
+    .side-search input { width:100%; border:1px solid #f4c8dc; border-radius:8px; padding:7px 8px; font-size:12px; }
+    .menu-group { border:1px solid #f4c8dc; border-radius:10px; background: rgba(255,255,255,0.5); overflow:hidden; }
+    .group-toggle { width:100%; border:0; background:transparent; color:#9f1f62; text-align:left; padding:9px 10px; font-weight:700; cursor:pointer; font-size:12px; }
+    .submenu { list-style:none; padding:0 8px 8px; margin:0; display:grid; gap:8px; }
+    .nav a { text-decoration:none; color:#7a3358; padding:9px 10px; border-radius:10px; font-size:12px; border:1px solid #f4c8dc; display:block; background: rgba(255,255,255,0.55); transition: all .18s ease; }
+    .nav a:hover { background:#fff; border-color:#e7a8c5; transform: translateX(2px); }
+    .nav a.active { background: linear-gradient(90deg, #c7347a, #9f1f62); color:#fff; border-color:#b42f6f; box-shadow: 0 6px 12px rgba(159,31,98,.22); }
+    .app.sidebar-collapsed .brand, .app.sidebar-collapsed .side-search, .app.sidebar-collapsed .group-toggle, .app.sidebar-collapsed .submenu { display:none; }
+    .app.sidebar-collapsed .sidebar { padding:16px 8px; }
+    .app.sidebar-collapsed .side-top { justify-content:center; }
+    .main { padding:16px; }
+    .wrap { max-width:1320px; margin:0 auto; display:grid; gap:12px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:0 8px 20px rgba(156,34,97,0.10); overflow:hidden; }
+    .head { padding:12px 14px; border-bottom:1px solid var(--line); background:linear-gradient(90deg,#ffe6f2,#fff7d1); }
+    h1 { margin:0; font-size:17px; color:var(--primary); }
+    .sub { margin-top:4px; color:var(--muted); font-size:11px; }
+    .kpis { padding:12px 14px; display:grid; grid-template-columns:repeat(6,minmax(120px,1fr)); gap:10px; }
+    .kpi { border:1px solid var(--line); border-radius:9px; padding:10px; background:#fffdf9; }
+    .kpi .l { font-size:10px; color:var(--muted); }
+    .kpi .v { margin-top:5px; font-size:18px; font-weight:800; }
+    .filters { padding:12px 14px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); display:grid; grid-template-columns:2fr 1fr 1fr 1fr 1fr 1fr auto; gap:8px; align-items:end; }
+    .f { display:grid; gap:4px; } .f label { font-size:10px; color:var(--muted); font-weight:600; }
+    input,select,button { font-size:12px; }
+    input,select { border:1px solid #e7a8c5; border-radius:8px; padding:7px 8px; width:100%; }
+    button { border:1px solid #d99ab8; border-radius:8px; padding:7px 10px; cursor:pointer; background:#fff3f9; color:#8d2f5d; font-weight:700; }
+    .content { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:12px 14px; }
+    table { width:100%; border-collapse:collapse; }
+    th,td { padding:7px 8px; border-bottom:1px solid #edf2fa; text-align:left; font-size:11px; }
+    th { color:#9f1f62; background:#fff6fb; position:sticky; top:0; }
+    .table-wrap { max-height:460px; overflow:auto; border:1px solid var(--line); border-radius:9px; background:#fff; }
+    .tag { padding:2px 7px; border-radius:999px; font-size:10px; font-weight:700; color:#fff; }
+    .ok { background:var(--ok); } .warn { background:var(--warn); } .bad { background:var(--bad); }
+    .bar { height:8px; background:#fde8f2; border-radius:999px; overflow:hidden; }
+    .bar > span { display:block; height:100%; background:linear-gradient(90deg,#f6c90e,#c7347a); }
+    @media (max-width:1200px){ .kpis{grid-template-columns:repeat(3,minmax(120px,1fr));} .content{grid-template-columns:1fr;} .filters{grid-template-columns:1fr 1fr 1fr;} }
+    @media (max-width:960px){ .app{grid-template-columns:1fr;} .sidebar{position:static;height:auto;} }
+  </style>
+</head>
+<body>
+  <div class="app">
+  <aside class="sidebar">
+    <div class="side-top">
+      <div class="brand">Account Control</div>
+      <button id="sidebarToggle" class="side-toggle" type="button">☰</button>
+    </div>
+    <div class="side-search"><input id="menuSearch" type="text" placeholder="ค้นหาเมนู..." /></div>
+    <nav class="nav">
+      <div class="menu-group">
+        <button class="group-toggle" type="button" data-target="synergyMenu">Synergy Card</button>
+        <ul id="synergyMenu" class="submenu">
+          <li data-title="data integration"><a href="index.html">Data Integration</a></li>
+          <li data-title="synergy report"><a href="data_synergy_card.html">Synergy Report</a></li>
+          <li data-title="analysis dashboard"><a class="active" href="dashboard_analysis.html">Analysis Dashboard</a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+  <main class="main">
+  <div class="wrap">
+    <section class="card">
+      <div class="head"><h1>Fleet Efficiency & Abnormal Dashboard</h1><div class="sub">คำนวณทะเบียนเดียวกันข้ามธนาคาร: KM/L = (Odometer สูงสุด - ต่ำสุด) / ปริมาณลิตรสะสม</div></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="filters">
+        <div class="f"><label>ค้นหาทะเบียน</label><input id="plateFilter" placeholder="เช่น 1ขย1549" /></div>
+        <div class="f"><label>Year/Month</label><select id="monthFilter"><option value="ALL">ทุกเดือน</option></select></div>
+        <div class="f"><label>Date From</label><input id="dateFrom" type="date" /></div>
+        <div class="f"><label>Date To</label><input id="dateTo" type="date" /></div>
+        <div class="f"><label>Minimum เติมน้ำมัน (ครั้ง)</label><input id="minTxn" type="number" value="2" min="1" /></div>
+        <div class="f"><label>Abnormal Low KM/L</label><input id="lowKml" type="number" value="2" step="0.1" /></div>
+        <div class="f"><label>Abnormal High KM/L</label><input id="highKml" type="number" value="25" step="0.1" /></div>
+        <button id="resetBtn" type="button">รีเซ็ตตัวกรอง</button>
+      </div>
+      <div class="content">
+        <div>
+          <div class="sub" style="margin-bottom:6px;">Top Abnormal Plates</div>
+          <div class="table-wrap"><table><thead><tr><th>Plate</th><th>Year/Month</th><th>Txn</th><th>Distance KM</th><th>Litre</th><th>KM/L</th><th>Risk</th><th>Reason</th></tr></thead><tbody id="abRows"></tbody></table></div>
+        </div>
+        <div>
+          <div class="sub" style="margin-bottom:6px;">Plate Efficiency Summary</div>
+          <div class="table-wrap"><table><thead><tr><th>Plate</th><th>Year/Month</th><th>Holder</th><th>Txn</th><th>Odo Min</th><th>Odo Max</th><th>Distance</th><th>Litre</th><th>KM/L</th><th>Signal</th><th>Reason</th></tr></thead><tbody id="sumRows"></tbody></table></div>
+        </div>
+      </div>
+    </section>
+  </div>
+  </main>
+  </div>
+
+  <script>
+    let rows = [];
+    const n = v => Number.isFinite(v) ? v : null;
+    const num = v => { const x = Number(String(v ?? "").replace(/,/g,"")); return Number.isFinite(x) ? x : null; };
+    const fmt = (v,d=2) => Number.isFinite(v) ? v.toLocaleString(undefined,{maximumFractionDigits:d}) : "";
+    const parseDMY = s => { const m = String(s||"").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}` : ""; };
+    const toYM = s => { const m = String(s||"").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? `${m[3]}-${m[2].padStart(2,"0")}` : ""; };
+
+    function parseDateTime(r) {
+      const d = String(r.date || ""); const t = String(r.time || "");
+      const m = d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (!m) return new Date(0);
+      const yyyy = m[3], mm = m[2].padStart(2,"0"), dd = m[1].padStart(2,"0");
+      const iso = `${yyyy}-${mm}-${dd}T${(t.match(/\d{1,2}:\d{2}(?::\d{2})?/)||["00:00:00"])[0]}`;
+      const dt = new Date(iso); return isNaN(dt.getTime()) ? new Date(0) : dt;
+    }
+
+    function riskLabel(kml, downCount, zeroRate, low, high) {
+      if (!Number.isFinite(kml)) return {t:"NO_DATA", c:"warn", s:50};
+      let score = 0;
+      if (kml < low || kml > high) score += 60;
+      if (downCount > 0) score += 30;
+      if (zeroRate > 0.7) score += 20;
+      if (score >= 70) return {t:"HIGH", c:"bad", s:score};
+      if (score >= 30) return {t:"MEDIUM", c:"warn", s:score};
+      return {t:"NORMAL", c:"ok", s:score};
+    }
+
+    function riskReason(kml, downCount, zeroRate, low, high) {
+      const reasons = [];
+      if (!Number.isFinite(kml)) reasons.push("ไม่มีค่า KM/L (ลิตรสะสมเป็น 0 หรือข้อมูลไม่พอ)");
+      if (Number.isFinite(kml) && kml < low) reasons.push(`KM/L ต่ำกว่าเกณฑ์ (${fmt(kml,2)} < ${fmt(low,2)})`);
+      if (Number.isFinite(kml) && kml > high) reasons.push(`KM/L สูงกว่าเกณฑ์ (${fmt(kml,2)} > ${fmt(high,2)})`);
+      if (downCount > 0) reasons.push(`พบ Odometer ถอยหลัง ${downCount} ครั้ง`);
+      if (zeroRate > 0.7) reasons.push(`Odometer เป็น 0 สูง (${fmt(zeroRate * 100,1)}%)`);
+      return reasons.length ? reasons.join(" | ") : "อยู่ในเกณฑ์ปกติ";
+    }
+
+    function aggregate() {
+      const plateQ = document.getElementById("plateFilter").value.trim().toUpperCase();
+      const month = document.getElementById("monthFilter").value;
+      const from = document.getElementById("dateFrom").value;
+      const to = document.getElementById("dateTo").value;
+      const minTxn = Math.max(1, Number(document.getElementById("minTxn").value || 2));
+      const low = Number(document.getElementById("lowKml").value || 2);
+      const high = Number(document.getElementById("highKml").value || 25);
+
+      const grouped = new Map();
+      rows.forEach(r => {
+        const p = String(r.plate || "").toUpperCase();
+        if (!p) return;
+        if (plateQ && !p.includes(plateQ)) return;
+        const d = parseDMY(r.date);
+        const ym = r.yearMonth || toYM(r.date);
+        if (month !== "ALL" && ym !== month) return;
+        if (from && d && d < from) return;
+        if (to && d && d > to) return;
+        if (!grouped.has(p)) grouped.set(p, []);
+        grouped.get(p).push(r);
+      });
+
+      const summary = [];
+      grouped.forEach((arr, plate) => {
+        const tx = arr.slice().sort((a,b)=>parseDateTime(a)-parseDateTime(b));
+        const odos = tx.map(x=>num(x.odometer)).filter(Number.isFinite);
+        if (!odos.length || tx.length < minTxn) return;
+        const odoMin = Math.min(...odos), odoMax = Math.max(...odos);
+        const distance = Math.max(0, odoMax - odoMin);
+        const litre = tx.reduce((s,x)=>s + (num(x.qty) || 0), 0);
+        const kml = litre > 0 ? distance / litre : null;
+        let downCount = 0;
+        for (let i=1;i<tx.length;i++) {
+          const prev = num(tx[i-1].odometer), curr = num(tx[i].odometer);
+          if (Number.isFinite(prev) && Number.isFinite(curr) && curr < prev) downCount++;
+        }
+        const zeroRate = odos.length ? odos.filter(v => v === 0).length / odos.length : 0;
+        const risk = riskLabel(kml, downCount, zeroRate, low, high);
+        const monthSet = Array.from(new Set(tx.map(x => x.yearMonth || toYM(x.date)).filter(Boolean))).sort();
+        summary.push({
+          plate,
+          holder: tx.map(x=>x.holderName).find(Boolean) || "",
+          yearMonth: monthSet.join(", "),
+          txn: tx.length,
+          odoMin, odoMax, distance, litre, kml,
+          downCount, zeroRate, risk,
+          reason: riskReason(kml, downCount, zeroRate, low, high)
+        });
+      });
+
+      summary.sort((a,b) => {
+        if (a.risk.s !== b.risk.s) return b.risk.s - a.risk.s;
+        const ak = Number.isFinite(a.kml) ? a.kml : -1;
+        const bk = Number.isFinite(b.kml) ? b.kml : -1;
+        return ak - bk;
+      });
+      return { summary, low, high };
+    }
+
+    function render() {
+      const { summary } = aggregate();
+      const totalTxn = rows.length;
+      const flagged = summary.filter(x => x.risk.t !== "NORMAL").length;
+      const avgKml = summary.filter(x=>Number.isFinite(x.kml)).reduce((s,x)=>s+x.kml,0) / Math.max(1, summary.filter(x=>Number.isFinite(x.kml)).length);
+      const maxDistance = summary.length ? Math.max(...summary.map(x=>x.distance)) : 0;
+      const totalLitre = summary.reduce((s,x)=>s+x.litre,0);
+      const plateCount = summary.length;
+
+      document.getElementById("kpis").innerHTML = [
+        ["Total Records", totalTxn.toLocaleString()],
+        ["Unique Plates", plateCount.toLocaleString()],
+        ["Flagged Plates", flagged.toLocaleString()],
+        ["Avg KM/L", fmt(avgKml,2)],
+        ["Max Distance KM", fmt(maxDistance,0)],
+        ["Total Litre", fmt(totalLitre,2)]
+      ].map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div></div>`).join("");
+
+      document.getElementById("abRows").innerHTML = summary.slice(0, 100).map(x => `
+        <tr>
+          <td>${x.plate}</td><td>${x.yearMonth}</td><td class="num">${x.txn}</td><td class="num">${fmt(x.distance,0)}</td><td class="num">${fmt(x.litre,2)}</td><td class="num">${fmt(x.kml,2)}</td>
+          <td><span class="tag ${x.risk.c}">${x.risk.t}</span></td><td>${x.reason}</td>
+        </tr>`).join("");
+
+      const maxKml = Math.max(1, ...summary.map(x => Number.isFinite(x.kml) ? x.kml : 0));
+      document.getElementById("sumRows").innerHTML = summary.slice(0, 500).map(x => {
+        const pct = Number.isFinite(x.kml) ? Math.min(100, (x.kml / maxKml) * 100) : 0;
+        return `<tr>
+          <td>${x.plate}</td><td>${x.yearMonth}</td><td>${x.holder}</td><td class="num">${x.txn}</td><td class="num">${fmt(x.odoMin,0)}</td><td class="num">${fmt(x.odoMax,0)}</td><td class="num">${fmt(x.distance,0)}</td>
+          <td class="num">${fmt(x.litre,2)}</td>
+          <td><div>${fmt(x.kml,2)}</div><div class="bar"><span style="width:${pct}%;"></span></div></td>
+          <td><span class="tag ${x.risk.c}">${x.risk.t}</span></td><td>${x.reason}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function buildMonthOptions() {
+      const months = Array.from(new Set(rows.map(r => r.yearMonth || toYM(r.date)).filter(Boolean))).sort();
+      const sel = document.getElementById("monthFilter");
+      const current = sel.value || "ALL";
+      sel.innerHTML = `<option value="ALL">ทุกเดือน</option>` + months.map(m => `<option value="${m}">${m}</option>`).join("");
+      sel.value = months.includes(current) ? current : "ALL";
+    }
+
+    function hydrate() {
+      try { rows = JSON.parse(localStorage.getItem("synergyCardRows") || "[]"); } catch { rows = []; }
+      buildMonthOptions();
+      render();
+    }
+
+    ["plateFilter","minTxn","lowKml","highKml"].forEach(id => document.getElementById(id).addEventListener("input", render));
+    ["monthFilter","dateFrom","dateTo"].forEach(id => document.getElementById(id).addEventListener("change", render));
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      document.getElementById("plateFilter").value = "";
+      document.getElementById("monthFilter").value = "ALL";
+      document.getElementById("dateFrom").value = "";
+      document.getElementById("dateTo").value = "";
+      document.getElementById("minTxn").value = 2;
+      document.getElementById("lowKml").value = 2;
+      document.getElementById("highKml").value = 25;
+      render();
+    });
+
+    window.addEventListener("message", (event) => {
+      const data = event.data || {};
+      if (data.type !== "SYNERGY_DATA") return;
+      if (Array.isArray(data.rows)) {
+        rows = data.rows;
+        localStorage.setItem("synergyCardRows", JSON.stringify(rows));
+      }
+      buildMonthOptions();
+      render();
+    });
+
+    (function initSidebar() {
+      const app = document.querySelector(".app");
+      const toggle = document.getElementById("sidebarToggle");
+      const search = document.getElementById("menuSearch");
+      const groupBtn = document.querySelector(".group-toggle");
+      const menu = document.getElementById(groupBtn.dataset.target);
+      let open = true;
+      groupBtn.addEventListener("click", () => { open = !open; menu.style.display = open ? "grid" : "none"; });
+      toggle.addEventListener("click", () => app.classList.toggle("sidebar-collapsed"));
+      search.addEventListener("input", () => {
+        const q = search.value.trim().toLowerCase();
+        const items = menu.querySelectorAll("li");
+        let visible = 0;
+        items.forEach(li => {
+          const hit = !q || li.dataset.title.includes(q);
+          li.style.display = hit ? "" : "none";
+          if (hit) visible++;
+        });
+        menu.style.display = visible ? "grid" : "none";
+      });
+    })();
+
+    hydrate();
+  </script>
+</body>
+</html>

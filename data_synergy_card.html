@@ -1,0 +1,197 @@
+﻿<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Synergy Card Report</title>
+  <style>
+    :root { --pink-900:#9f1f62; --pink-100:#ffe6f2; --yellow-100:#fff7d1; --line:#f0c4d8; --text:#2f2940; --ttb:#0d5cab; --kbank:#1f8a3b; }
+    * { box-sizing:border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; }
+    body { margin:0; font-family:"Segoe UI",Tahoma,sans-serif; background:linear-gradient(135deg,#fff8fc 0%,#fff9e9 50%,#fff4fa 100%); color:var(--text); font-size:12px; }
+    .app { display:grid; grid-template-columns:260px 1fr; height:100vh; transition:grid-template-columns .2s ease; }
+    .app.sidebar-collapsed { grid-template-columns:76px 1fr; }
+    .sidebar { background: linear-gradient(180deg, #ffe9f4 0%, #fff7d9 100%); color: #7a3358; padding:16px 12px; border-right:1px solid #f0c4d8; position:sticky; top:0; height:100vh; box-shadow: inset -1px 0 0 #f9dbe8; }
+    .side-top { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+    .brand { font-size:14px; font-weight:800; color:#9f1f62; }
+    .side-toggle { border:1px solid #f4c8dc; background:#fff; border-radius:8px; color:#9f1f62; padding:4px 8px; cursor:pointer; font-size:12px; }
+    .side-search { margin-bottom:10px; }
+    .side-search input { width:100%; border:1px solid #f4c8dc; border-radius:8px; padding:7px 8px; font-size:12px; }
+    .menu-group { border:1px solid #f4c8dc; border-radius:10px; background: rgba(255,255,255,0.5); overflow:hidden; }
+    .group-toggle { width:100%; border:0; background:transparent; color:#9f1f62; text-align:left; padding:9px 10px; font-weight:700; cursor:pointer; font-size:12px; }
+    .submenu { list-style:none; padding:0 8px 8px; margin:0; display:grid; gap:8px; }
+    .nav a { text-decoration:none; color:#7a3358; padding:9px 10px; border-radius:10px; font-size:12px; border:1px solid #f4c8dc; display:block; background: rgba(255,255,255,0.55); transition: all .18s ease; }
+    .nav a:hover { background:#fff; border-color:#e7a8c5; transform: translateX(2px); }
+    .nav a.active { background: linear-gradient(90deg, #c7347a, #9f1f62); color:#fff; border-color:#b42f6f; box-shadow: 0 6px 12px rgba(159,31,98,.22); }
+    .app.sidebar-collapsed .brand, .app.sidebar-collapsed .side-search, .app.sidebar-collapsed .group-toggle, .app.sidebar-collapsed .submenu { display:none; }
+    .app.sidebar-collapsed .sidebar { padding:16px 8px; }
+    .app.sidebar-collapsed .side-top { justify-content:center; }
+    .main { padding:16px; overflow: hidden; }
+    .report { width:100%; max-width:none; margin:0 auto; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#fff; height:calc(100vh - 32px); display:flex; flex-direction:column; }
+    .head { padding:12px 14px; background:linear-gradient(90deg,var(--pink-100),var(--yellow-100)); border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+    h1 { margin:0; color:var(--pink-900); font-size:16px; }
+    .sub,.meta { font-size:11px; color:#6f4f62; margin-top:3px; }
+    .toolbar { padding:10px 14px; border-bottom:1px solid var(--line); background:#fffdf3; display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:8px; align-items:end; }
+    .f-item { display:grid; gap:3px; }
+    .f-item label { font-size:10px; color:#7a3358; font-weight:600; }
+    input,select,button { font-size:12px; }
+    input,select { border:1px solid #e7a8c5; border-radius:7px; padding:7px 8px; width:100%; }
+    .btn-clear { border:1px solid #d99ab8; background:#fff3f9; color:#8d2f5d; border-radius:7px; padding:7px 9px; font-weight:700; cursor:pointer; }
+    .count { font-size:12px; font-weight:700; color:#7a3358; text-align:left; grid-column:1 / -1; }
+    .table-wrap { width:100%; max-width:100%; overflow:auto; flex:1; min-height:0; }
+    table { width:100%; border-collapse:collapse; min-width:1500px; }
+    th,td { border-bottom:1px solid #f3d4e3; padding:8px 9px; text-align:left; vertical-align:top; font-size:11px; }
+    th { background:#fff6fb; color:var(--pink-900); position:sticky; top:0; z-index:1; cursor:pointer; }
+    .num { text-align:right; }
+    .source { border-radius:999px; padding:3px 8px; display:inline-block; font-size:11px; font-weight:700; color:#fff; }
+    .source.ttb { background:var(--ttb); }
+    .source.kbank { background:var(--kbank); }
+    .empty { padding:20px; text-align:center; color:#7b6271; }
+    @media (max-width:1200px){ .toolbar{grid-template-columns:repeat(3,minmax(120px,1fr));} .count{text-align:left;} }
+    @media (max-width:960px){ .app{grid-template-columns:1fr;} .sidebar{position:static;height:auto;} }
+    @media (max-width:760px){ .toolbar{grid-template-columns:repeat(2,minmax(120px,1fr));} }
+    body.embedded .app { grid-template-columns: 1fr; height: 100vh; }
+    body.embedded .sidebar { display: none; }
+    body.embedded .main { padding: 0; overflow: hidden; }
+    body.embedded .report { border-radius: 0; border-left: 0; border-right: 0; height: 100vh; }
+  </style>
+</head>
+<body>
+  <div class="app">
+  <aside class="sidebar">
+    <div class="side-top">
+      <div class="brand">Account Control</div>
+      <button id="sidebarToggle" class="side-toggle" type="button">☰</button>
+    </div>
+    <div class="side-search"><input id="menuSearch" type="text" placeholder="ค้นหาเมนู..." /></div>
+    <nav class="nav">
+      <div class="menu-group">
+        <button class="group-toggle" type="button" data-target="synergyMenu">Synergy Card</button>
+        <ul id="synergyMenu" class="submenu">
+          <li data-title="data integration"><a href="index.html">Data Integration</a></li>
+          <li data-title="synergy report"><a class="active" href="data_synergy_card.html">Synergy Report</a></li>
+          <li data-title="analysis dashboard"><a href="dashboard_analysis.html">Analysis Dashboard</a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+  <main class="main">
+  <section class="report">
+    <section class="head">
+      <div><h1>Data Synergy Card Report</h1><div class="sub">รวมข้อมูล KBANK + TTB เรียงทะเบียน และเรียง Odometer</div></div>
+      <div class="meta" id="meta">ตัวอย่างข้อมูลเดือนมีนาคม</div>
+    </section>
+
+    <section class="toolbar">
+      <div class="f-item"><label>Plate No.</label><input id="plateFilter" type="text" placeholder="เช่น 1ขย1549" /></div>
+      <div class="f-item"><label>Holder Name</label><input id="holderFilter" type="text" placeholder="ค้นหาชื่อผู้ถือบัตร" /></div>
+      <div class="f-item"><label>Card No.</label><input id="cardFilter" type="text" placeholder="xxxx-xxxx-xxxx-xxxx" /></div>
+      <div class="f-item"><label>Date From</label><input id="dateFrom" type="date" /></div>
+      <div class="f-item"><label>Date To</label><input id="dateTo" type="date" /></div>
+      <div class="f-item"><label>Source</label><select id="sourceFilter"><option value="ALL">ทุกแหล่งข้อมูล</option><option value="KBANK">KBANK</option><option value="TTB">TTB</option></select></div>
+      <button id="clearFilter" class="btn-clear" type="button">ล้างตัวกรอง</button>
+      <div id="count" class="count">0 รายการ</div>
+    </section>
+
+    <section class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>#</th><th data-key="holderName">Holder Name</th><th data-key="cardNo">Card No.</th><th data-key="plate">Plate No.</th><th data-key="stationName">Station Name</th><th data-key="location">Location</th>
+          <th data-key="taxId">Tax ID</th><th data-key="taxAddress">Tax Address</th><th data-key="branchNo">Branch no.</th><th data-key="date">Date</th><th data-key="time">Time</th>
+          <th data-key="taxInvoiceNo">Tax Invoice No.</th><th data-key="product">Product</th><th data-key="qty">Qty</th><th data-key="amount">Amount</th><th data-key="vat">VAT</th><th data-key="exVat">Ex-vat</th>
+          <th data-key="odometer">Odometer</th><th data-key="consumpRate">Consump.Rate</th><th data-key="source">Source</th><th data-key="plateRaw">Raw Plate</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty" id="empty">ยังไม่มีข้อมูล กรุณาประมวลผลจากหน้า index.html</div>
+    </section>
+  </section>
+  </main>
+  </div>
+
+  <script>
+    let allRows = []; let sortKey = "plate"; let sortAsc = true;
+    if (window.self !== window.top) document.body.classList.add("embedded");
+    const esc = v => String(v ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\"/g,"&quot;").replace(/'/g,"&#39;");
+    const fmtNum = v => Number.isFinite(v) ? v.toLocaleString() : "";
+    const fmtTime = v => (String(v || "").match(/(\d{1,2}:\d{2}(?::\d{2})?)/) || [""])[1] || "";
+    const toComp = v => { if (v == null) return ""; const n = Number(String(v).replace(/,/g,"")); return !Number.isNaN(n) && String(v).trim() !== "" ? n : String(v).toUpperCase(); };
+    const parseDMY = s => { const m = String(s||"").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}` : ""; };
+
+    function render() {
+      const plateQ = document.getElementById("plateFilter").value.trim().toUpperCase();
+      const holderQ = document.getElementById("holderFilter").value.trim().toUpperCase();
+      const cardQ = document.getElementById("cardFilter").value.trim().toUpperCase();
+      const from = document.getElementById("dateFrom").value;
+      const to = document.getElementById("dateTo").value;
+      const source = document.getElementById("sourceFilter").value;
+
+      const filtered = allRows.filter(r => {
+        if (source !== "ALL" && r.source !== source) return false;
+        if (plateQ && !String(r.plate || "").toUpperCase().includes(plateQ)) return false;
+        if (holderQ && !String(r.holderName || "").toUpperCase().includes(holderQ)) return false;
+        if (cardQ && !String(r.cardNo || "").toUpperCase().includes(cardQ)) return false;
+        const d = parseDMY(r.date);
+        if (from && d && d < from) return false;
+        if (to && d && d > to) return false;
+        return true;
+      }).sort((a,b)=>{ const av=toComp(a[sortKey]); const bv=toComp(b[sortKey]); if(av<bv) return sortAsc?-1:1; if(av>bv) return sortAsc?1:-1; return 0; });
+
+      document.getElementById("count").textContent = `${filtered.length.toLocaleString()} รายการ`;
+      const tbody = document.getElementById("rows"); const empty = document.getElementById("empty");
+      if (!filtered.length) { tbody.innerHTML = ""; empty.style.display = "block"; return; }
+      empty.style.display = "none";
+      tbody.innerHTML = filtered.map((r,i)=>`<tr>
+        <td class="num">${i+1}</td><td>${esc(r.holderName||"")}</td><td>${esc(r.cardNo||"")}</td><td>${esc(r.plate||"")}</td><td>${esc(r.stationName||"")}</td><td>${esc(r.location||"")}</td>
+        <td>${esc(r.taxId||"")}</td><td>${esc(r.taxAddress||"")}</td><td>${esc(r.branchNo||"")}</td><td>${esc(r.date||"")}</td><td>${esc(fmtTime(r.time))}</td><td>${esc(r.taxInvoiceNo||"")}</td>
+        <td>${esc(r.product||"")}</td><td class="num">${fmtNum(r.qty)}</td><td class="num">${fmtNum(r.amount)}</td><td class="num">${fmtNum(r.vat)}</td><td class="num">${fmtNum(r.exVat)}</td>
+        <td class="num">${fmtNum(r.odometer)}</td><td class="num">${fmtNum(r.consumpRate)}</td><td><span class="source ${r.source==="TTB"?"ttb":"kbank"}">${esc(r.source||"")}</span></td><td>${esc(r.plateRaw||"")}</td>
+      </tr>`).join("");
+    }
+
+    function hydrate() {
+      try { allRows = JSON.parse(localStorage.getItem("synergyCardRows") || "[]"); } catch { allRows = []; }
+      try {
+        const meta = JSON.parse(localStorage.getItem("synergyCardMeta") || "{}");
+        document.getElementById("meta").textContent = `ตัวอย่างข้อมูลเดือนมีนาคม 2026 | KBANK: ${meta.kbankPeriod || "มีนาคม"} | TTB: ${meta.ttbPeriod || "มีนาคม"}`;
+      } catch {}
+      render();
+    }
+
+    window.addEventListener("message", (event) => {
+      const data = event.data || {}; if (data.type !== "SYNERGY_DATA") return;
+      if (Array.isArray(data.rows)) { allRows = data.rows; localStorage.setItem("synergyCardRows", JSON.stringify(data.rows)); }
+      if (data.meta) { localStorage.setItem("synergyCardMeta", JSON.stringify(data.meta)); }
+      hydrate();
+    });
+
+    ["plateFilter","holderFilter","cardFilter"].forEach(id => document.getElementById(id).addEventListener("input", render));
+    ["dateFrom","dateTo","sourceFilter"].forEach(id => document.getElementById(id).addEventListener("change", render));
+    document.getElementById("clearFilter").addEventListener("click",()=>{ ["plateFilter","holderFilter","cardFilter","dateFrom","dateTo"].forEach(id=>document.getElementById(id).value=""); document.getElementById("sourceFilter").value="ALL"; render(); });
+    Array.from(document.querySelectorAll("th[data-key]")).forEach(th => th.addEventListener("click", () => { const key = th.getAttribute("data-key"); if (sortKey === key) sortAsc = !sortAsc; else { sortKey = key; sortAsc = true; } render(); }));
+    (function initSidebar() {
+      if (document.body.classList.contains("embedded")) return;
+      const app = document.querySelector(".app");
+      const toggle = document.getElementById("sidebarToggle");
+      const search = document.getElementById("menuSearch");
+      const groupBtn = document.querySelector(".group-toggle");
+      const menu = document.getElementById(groupBtn.dataset.target);
+      let open = true;
+      groupBtn.addEventListener("click", () => { open = !open; menu.style.display = open ? "grid" : "none"; });
+      toggle.addEventListener("click", () => app.classList.toggle("sidebar-collapsed"));
+      search.addEventListener("input", () => {
+        const q = search.value.trim().toLowerCase();
+        const items = menu.querySelectorAll("li");
+        let visible = 0;
+        items.forEach(li => {
+          const hit = !q || li.dataset.title.includes(q);
+          li.style.display = hit ? "" : "none";
+          if (hit) visible++;
+        });
+        menu.style.display = visible ? "grid" : "none";
+      });
+    })();
+    hydrate();
+  </script>
+</body>
+</html>
